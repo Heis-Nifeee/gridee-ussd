@@ -300,7 +300,7 @@
 
   ```
   Dial → Role selection → Select Landlord
-  → CON Enter your full name:
+  → CON Enter your full namejust :
   → [user inputs name, redials]
   → CON Enter your phone number:
   → [user inputs phone]
