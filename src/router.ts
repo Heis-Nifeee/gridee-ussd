@@ -5,85 +5,119 @@ type UssdRequest = {
   text: string;
 };
 
-const landingScreen = `CON Welcome to Gridee
-1. Buy Tokens
-2. Check Balance
-3. History
-4. Help`;
+import { registerLandlord, verifyOtp } from "./api";
+import {
+  clearRegistrationSession,
+  getRegistrationSession,
+  setRegistrationSession
+} from "./session";
 
-const splitText = (text: string): string[] =>
-  text
+const roleSelectionScreen = `CON Welcome to Gridee
+1. Landlord
+2. Tenant`;
+
+const sanitizeInput = (text: string): string => {
+  const parts = text
     .split("*")
     .map((value) => value.trim())
     .filter(Boolean);
 
-const isValidAmount = (value: string): boolean => /^\d+$/.test(value) && Number(value) > 0;
+  return parts[parts.length - 1] || "";
+};
 
-const formatCurrency = (value: string): string => `NGN ${Number(value).toLocaleString("en-NG")}`;
+const isValidPhoneNumber = (value: string): boolean => /^\+?\d{10,15}$/.test(value);
 
-export const routeUssdMenu = ({ text, phoneNumber }: UssdRequest): string => {
-  const inputs = splitText(text);
-  const [firstChoice, secondChoice, thirdChoice] = inputs;
+const isValidOtp = (value: string): boolean => /^\d{4,8}$/.test(value);
 
-  if (inputs.length === 0) {
-    return landingScreen;
+const getInitialState = () => ({
+  step: "ROLE_SELECTION" as const
+});
+
+export const routeUssdMenu = async ({ sessionId, text }: UssdRequest): Promise<string> => {
+  const input = sanitizeInput(text);
+  const session = (await getRegistrationSession(sessionId)) || getInitialState();
+
+  if (!input && session.step === "ROLE_SELECTION") {
+    await setRegistrationSession(sessionId, session);
+    return roleSelectionScreen;
   }
 
-  switch (firstChoice) {
-    case "1":
-      if (inputs.length === 1) {
-        return "CON Enter amount to buy in NGN:";
-      }
+  if (session.step === "ROLE_SELECTION") {
+    if (input === "1") {
+      await setRegistrationSession(sessionId, { step: "LANDLORD_NAME" });
+      return "CON Enter your full name:";
+    }
 
-      if (!isValidAmount(secondChoice)) {
-        return "END Invalid amount. Enter a numeric amount greater than zero.";
-      }
+    if (input === "2") {
+      await clearRegistrationSession(sessionId);
+      return "END Tenant registration is not available yet.";
+    }
 
-      if (inputs.length === 2) {
-        return `CON Buy ${formatCurrency(secondChoice)} worth of tokens?
-1. Confirm
-2. Cancel`;
-      }
-
-      if (inputs.length === 3) {
-        if (thirdChoice === "1") {
-          return `END Token purchase request received for ${formatCurrency(secondChoice)}.
-Phone: ${phoneNumber}`;
-        }
-
-        if (thirdChoice === "2") {
-          return "END Token purchase cancelled.";
-        }
-      }
-
-      return "END Invalid token purchase request.";
-
-    case "2":
-      if (inputs.length === 1) {
-        return `END Balance lookup is not connected yet for ${phoneNumber}.`;
-      }
-
-      return "END Invalid balance request.";
-
-    case "3":
-      if (inputs.length === 1) {
-        return `END No completed token purchases found yet for ${phoneNumber}.`;
-      }
-
-      return "END Invalid history request.";
-
-    case "4":
-      if (inputs.length === 1) {
-        return `END Help:
-- Buy Tokens: choose 1 and enter amount
-- Balance: choose 2
-- History: choose 3
-Support: Gridee support team`;
-      }
-
-      return "END Invalid help request.";
-
-    default:
-      return "END Invalid option selected.";
+    await setRegistrationSession(sessionId, getInitialState());
+    return "END Invalid role selection.";
   }
+
+  if (session.step === "LANDLORD_NAME") {
+    if (!input) {
+      await setRegistrationSession(sessionId, session);
+      return "CON Enter your full name:";
+    }
+
+    await setRegistrationSession(sessionId, {
+      step: "LANDLORD_PHONE",
+      name: input
+    });
+    return "CON Enter your phone number:";
+  }
+
+  if (session.step === "LANDLORD_PHONE") {
+    if (!input) {
+      await setRegistrationSession(sessionId, session);
+      return "CON Enter your phone number:";
+    }
+
+    if (!isValidPhoneNumber(input)) {
+      await setRegistrationSession(sessionId, session);
+      return "END Invalid phone number.";
+    }
+
+    const response = await registerLandlord(session.name || "", input);
+
+    if (!response.ok) {
+      await setRegistrationSession(sessionId, session);
+      return "END Could not start registration. Try again.";
+    }
+
+    await setRegistrationSession(sessionId, {
+      step: "LANDLORD_OTP",
+      name: session.name,
+      phone: input
+    });
+    return "CON Enter the OTP sent to you:";
+  }
+
+  if (session.step === "LANDLORD_OTP") {
+    if (!input) {
+      await setRegistrationSession(sessionId, session);
+      return "CON Enter the OTP sent to you:";
+    }
+
+    if (!isValidOtp(input)) {
+      await setRegistrationSession(sessionId, session);
+      return "END Invalid OTP.";
+    }
+
+    const response = await verifyOtp(session.phone || "", input);
+
+    if (!response.ok) {
+      await setRegistrationSession(sessionId, session);
+      return "END Incorrect or expired OTP.";
+    }
+
+    await clearRegistrationSession(sessionId);
+    return "END Registration successful! Dial again to add your property.";
+  }
+
+  await clearRegistrationSession(sessionId);
+  return "END Session expired. Dial again to restart.";
 };

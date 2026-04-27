@@ -15,7 +15,7 @@ app.get("/", (_req, res) => {
   res.status(200).json({ status: "ok", service: "gridee-ussd" });
 });
 
-app.post("/ussd", (req, res) => {
+app.post("/ussd", async (req, res) => {
   const {
     sessionId = "",
     serviceCode = "",
@@ -23,14 +23,19 @@ app.post("/ussd", (req, res) => {
     text = ""
   } = req.body as Record<string, string>;
 
-  const response = routeUssdMenu({
-    sessionId,
-    serviceCode,
-    phoneNumber,
-    text
-  });
+  try {
+    const response = await routeUssdMenu({
+      sessionId,
+      serviceCode,
+      phoneNumber,
+      text
+    });
 
-  res.type("text/plain").send(response);
+    res.type("text/plain").send(response);
+  } catch (error) {
+    console.error("USSD routing failed", error);
+    res.type("text/plain").send("END Something went wrong. Please try again.");
+  }
 });
 
 app.listen(port, () => {
