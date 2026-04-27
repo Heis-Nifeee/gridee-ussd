@@ -8,6 +8,8 @@ type ApiResult = {
   data: Record<string, unknown>;
 };
 
+type PaymentMethod = "bank_transfer" | "mobile_money";
+
 const postJson = async (
   path: string,
   body: Record<string, unknown>
@@ -34,3 +36,9 @@ export const registerLandlord = async (name: string, phone: string): Promise<Api
 
 export const verifyOtp = async (phone: string, code: string): Promise<ApiResult> =>
   postJson("/api/auth/verify", { phone, code });
+
+export const initiatePayment = async (
+  amountNGN: number,
+  method: PaymentMethod,
+  phone: string
+): Promise<ApiResult> => postJson("/api/payments/initiate", { amountNGN, method, phone });
