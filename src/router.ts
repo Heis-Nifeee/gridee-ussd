@@ -254,7 +254,11 @@ const getHelpScreen = (role?: string): string => {
   return generalHelp;
 };
 
-const handleHomeScreen = async (sessionId: string, input: string): Promise<string> => {
+const handleHomeScreen = async (
+  sessionId: string,
+  phoneNumber: string,
+  input: string
+): Promise<string> => {
   if (!input) {
     await setUssdSession(sessionId, getInitialState());
     return homeScreen;
@@ -282,7 +286,7 @@ const handleHomeScreen = async (sessionId: string, input: string): Promise<strin
 
   if (input === "5") {
     await setUssdSession(sessionId, { step: "TENANT_MY_PROPERTY", role: "tenant" });
-    return con("Loading your property...");
+    return handleTenantMyProperty(sessionId, phoneNumber);
   }
 
   if (input === "6") {
@@ -464,17 +468,17 @@ const handleLandlordOtp = async (
   return end("Registration successful! Dial again to add your property.");
 };
 
-const handleLandlordMenu = async (sessionId: string, input: string): Promise<string> => {
+const handleLandlordMenu = async (
+  sessionId: string,
+  phoneNumber: string,
+  input: string
+): Promise<string> => {
   if (!input) {
     return landlordMenu;
   }
 
   if (input === "1") {
-    await setUssdSession(sessionId, {
-      step: "LANDLORD_PROPERTIES",
-      role: "landlord"
-    });
-    return con("Loading your properties...");
+    return handleLandlordProperties(sessionId, phoneNumber);
   }
 
   if (input === "2") {
@@ -486,11 +490,7 @@ const handleLandlordMenu = async (sessionId: string, input: string): Promise<str
   }
 
   if (input === "3") {
-    await setUssdSession(sessionId, {
-      step: "LANDLORD_EARNINGS",
-      role: "landlord"
-    });
-    return con("Loading your earnings...");
+    return handleLandlordEarnings(sessionId, phoneNumber);
   }
 
   if (input === "4") {
@@ -557,6 +557,7 @@ const handleLandlordProperties = async (
 
 const handleLandlordViewTenantsCode = async (
   sessionId: string,
+  phoneNumber: string,
   input: string
 ): Promise<string> => {
   if (!input) {
@@ -573,7 +574,7 @@ const handleLandlordViewTenantsCode = async (
     propertyCode: input.toUpperCase()
   });
 
-  return con("Loading tenants...");
+  return handleLandlordViewTenantsResult(sessionId, phoneNumber, input.toUpperCase());
 };
 
 const handleLandlordViewTenantsResult = async (
@@ -765,6 +766,7 @@ const handleLandlordRemoveTenantCode = async (
 
 const handleLandlordRemoveTenantPhone = async (
   sessionId: string,
+  phoneNumber: string,
   input: string,
   propertyCode?: string
 ): Promise<string> => {
@@ -783,7 +785,7 @@ const handleLandlordRemoveTenantPhone = async (
     tenantPhone: input
   });
 
-  return con("Loading tenant details...");
+  return handleLandlordRemoveTenantConfirm(sessionId, phoneNumber, "", propertyCode, input);
 };
 
 const handleLandlordRemoveTenantConfirm = async (
@@ -878,7 +880,7 @@ export const routeUssdMenu = async ({
   const session = (await getUssdSession(sessionId)) || getInitialState();
 
   if (session.step === "HOME") {
-    return handleHomeScreen(sessionId, input);
+    return handleHomeScreen(sessionId, phoneNumber, input);
   }
 
   if (session.step === "BUY_AMOUNT") {
@@ -912,7 +914,7 @@ export const routeUssdMenu = async ({
   }
 
   if (session.step === "LANDLORD_MENU") {
-    return handleLandlordMenu(sessionId, input);
+    return handleLandlordMenu(sessionId, phoneNumber, input);
   }
 
   if (session.step === "LANDLORD_PROPERTIES") {
@@ -920,7 +922,7 @@ export const routeUssdMenu = async ({
   }
 
   if (session.step === "LANDLORD_VIEW_TENANTS_CODE") {
-    return handleLandlordViewTenantsCode(sessionId, input);
+    return handleLandlordViewTenantsCode(sessionId, phoneNumber, input);
   }
 
   if (session.step === "LANDLORD_VIEW_TENANTS_RESULT") {
@@ -960,7 +962,7 @@ export const routeUssdMenu = async ({
   }
 
   if (session.step === "LANDLORD_REMOVE_TENANT_PHONE") {
-    return handleLandlordRemoveTenantPhone(sessionId, input, session.propertyCode);
+    return handleLandlordRemoveTenantPhone(sessionId, phoneNumber, input, session.propertyCode);
   }
 
   if (session.step === "LANDLORD_REMOVE_TENANT_CONFIRM") {
