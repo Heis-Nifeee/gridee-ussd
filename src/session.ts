@@ -1,28 +1,10 @@
 import { redis } from "./redis";
+import type { ScreenId } from "./screens";
 
 const SESSION_PREFIX = "ussd:reg:";
 const SESSION_TTL_SECONDS = 60 * 10;
 
-export type UssdStep =
-  | "HOME"
-  | "BUY_AMOUNT"
-  | "BUY_CONFIRM"
-  | "BUY_PAYMENT_METHOD"
-  | "LANDLORD_NAME"
-  | "LANDLORD_PHONE"
-  | "LANDLORD_OTP"
-  | "LANDLORD_MENU"
-  | "LANDLORD_PROPERTIES"
-  | "LANDLORD_VIEW_TENANTS_CODE"
-  | "LANDLORD_VIEW_TENANTS_RESULT"
-  | "LANDLORD_EARNINGS"
-  | "LANDLORD_WITHDRAW_ACCOUNT"
-  | "LANDLORD_WITHDRAW_BANK"
-  | "LANDLORD_WITHDRAW_CONFIRM"
-  | "LANDLORD_REMOVE_TENANT_CODE"
-  | "LANDLORD_REMOVE_TENANT_PHONE"
-  | "LANDLORD_REMOVE_TENANT_CONFIRM"
-  | "TENANT_MY_PROPERTY";
+export type UssdStep = ScreenId;
 
 export type UssdSession = {
   step: UssdStep;

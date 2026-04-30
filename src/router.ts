@@ -10,6 +10,7 @@ import {
   withdrawLandlordEarnings
 } from "./api";
 import { buildPaymentInstructions, formatNaira, getKwhEquivalent } from "./payments";
+import { SCREEN_IDS } from "./screens";
 import { clearUssdSession, getUssdSession, setUssdSession } from "./session";
 import { sendSms } from "./sms";
 
@@ -111,7 +112,7 @@ const isValidAmount = (value: string): boolean => /^\d+$/.test(value) && Number(
 const isValidPropertyCode = (value: string): boolean => /^GRD-[A-Z]{2,5}-\d{4}$/i.test(value);
 
 const getInitialState = () => ({
-  step: "HOME" as const
+  step: SCREEN_IDS.WELCOME_ROLE_SELECT
 });
 
 const getString = (value: unknown): string | undefined =>
@@ -265,12 +266,12 @@ const handleHomeScreen = async (
   }
 
   if (input === "1") {
-    await setUssdSession(sessionId, { step: "BUY_AMOUNT", role: "tenant" });
+    await setUssdSession(sessionId, { step: SCREEN_IDS.BUY_AMOUNT, role: "tenant" });
     return con("Enter amount in Naira (e.g. 2000):");
   }
 
   if (input === "2") {
-    await setUssdSession(sessionId, { step: "LANDLORD_NAME", role: "landlord" });
+    await setUssdSession(sessionId, { step: SCREEN_IDS.LANDLORD_REG_NAME, role: "landlord" });
     return con("Enter your full name:");
   }
 
@@ -280,12 +281,12 @@ const handleHomeScreen = async (
   }
 
   if (input === "4") {
-    await setUssdSession(sessionId, { step: "LANDLORD_MENU", role: "landlord" });
+    await setUssdSession(sessionId, { step: SCREEN_IDS.LANDLORD_MENU, role: "landlord" });
     return landlordMenu;
   }
 
   if (input === "5") {
-    await setUssdSession(sessionId, { step: "TENANT_MY_PROPERTY", role: "tenant" });
+    await setUssdSession(sessionId, { step: SCREEN_IDS.MY_PROPERTY_VIEW, role: "tenant" });
     return handleTenantMyProperty(sessionId, phoneNumber);
   }
 
@@ -311,7 +312,7 @@ const handleBuyAmount = async (sessionId: string, input: string): Promise<string
   const kwh = getKwhEquivalent(amountNGN);
 
   await setUssdSession(sessionId, {
-    step: "BUY_CONFIRM",
+    step: SCREEN_IDS.BUY_CONFIRM,
     role: "tenant",
     amountNGN,
     kwh
@@ -337,7 +338,7 @@ const handleBuyConfirm = async (
 
   if (input === "1") {
     await setUssdSession(sessionId, {
-      step: "BUY_PAYMENT_METHOD",
+      step: SCREEN_IDS.PAYMENT_METHOD_SELECT,
       role: "tenant",
       amountNGN,
       kwh
@@ -410,7 +411,7 @@ const handleLandlordName = async (sessionId: string, input: string): Promise<str
   }
 
   await setUssdSession(sessionId, {
-    step: "LANDLORD_PHONE",
+    step: SCREEN_IDS.LANDLORD_REG_PHONE,
     role: "landlord",
     name: input
   });
@@ -437,7 +438,7 @@ const handleLandlordPhone = async (
   }
 
   await setUssdSession(sessionId, {
-    step: "LANDLORD_OTP",
+    step: SCREEN_IDS.LANDLORD_REG_OTP,
     role: "landlord",
     name,
     phone: input
@@ -478,24 +479,32 @@ const handleLandlordMenu = async (
   }
 
   if (input === "1") {
+    await setUssdSession(sessionId, {
+      step: SCREEN_IDS.MY_PROPERTIES_LIST,
+      role: "landlord"
+    });
     return handleLandlordProperties(sessionId, phoneNumber);
   }
 
   if (input === "2") {
     await setUssdSession(sessionId, {
-      step: "LANDLORD_VIEW_TENANTS_CODE",
+      step: SCREEN_IDS.TENANTS_LIST,
       role: "landlord"
     });
     return con("Enter Property Code:");
   }
 
   if (input === "3") {
+    await setUssdSession(sessionId, {
+      step: SCREEN_IDS.EARNINGS_OVERVIEW,
+      role: "landlord"
+    });
     return handleLandlordEarnings(sessionId, phoneNumber);
   }
 
   if (input === "4") {
     await setUssdSession(sessionId, {
-      step: "LANDLORD_WITHDRAW_ACCOUNT",
+      step: SCREEN_IDS.WITHDRAW_BANK_INPUT,
       role: "landlord"
     });
     return con("Enter bank account number:");
@@ -503,7 +512,7 @@ const handleLandlordMenu = async (
 
   if (input === "5") {
     await setUssdSession(sessionId, {
-      step: "LANDLORD_REMOVE_TENANT_CODE",
+      step: SCREEN_IDS.REMOVE_TENANT_PROPERTY,
       role: "landlord"
     });
     return con("Enter Property Code:");
@@ -515,7 +524,7 @@ const handleLandlordMenu = async (
   }
 
   await setUssdSession(sessionId, {
-    step: "LANDLORD_MENU",
+    step: SCREEN_IDS.LANDLORD_MENU,
     role: "landlord"
   });
   return end("Invalid landlord menu option.");
@@ -528,7 +537,7 @@ const handleLandlordProperties = async (
   const response = await getLandlordProperties(phoneNumber);
 
   await setUssdSession(sessionId, {
-    step: "LANDLORD_MENU",
+    step: SCREEN_IDS.LANDLORD_MENU,
     role: "landlord"
   });
 
@@ -569,7 +578,7 @@ const handleLandlordViewTenantsCode = async (
   }
 
   await setUssdSession(sessionId, {
-    step: "LANDLORD_VIEW_TENANTS_RESULT",
+    step: SCREEN_IDS.PROPERTY_DETAIL,
     role: "landlord",
     propertyCode: input.toUpperCase()
   });
@@ -590,7 +599,7 @@ const handleLandlordViewTenantsResult = async (
   const response = await getPropertyTenants(propertyCode, phoneNumber);
 
   await setUssdSession(sessionId, {
-    step: "LANDLORD_MENU",
+    step: SCREEN_IDS.LANDLORD_MENU,
     role: "landlord"
   });
 
@@ -614,7 +623,7 @@ const handleLandlordEarnings = async (
   const response = await getLandlordEarnings(phoneNumber);
 
   await setUssdSession(sessionId, {
-    step: "LANDLORD_MENU",
+    step: SCREEN_IDS.LANDLORD_MENU,
     role: "landlord"
   });
 
@@ -645,7 +654,7 @@ const handleLandlordWithdrawAccount = async (
   }
 
   await setUssdSession(sessionId, {
-    step: "LANDLORD_WITHDRAW_BANK",
+    step: SCREEN_IDS.WITHDRAW_BANK_NAME,
     role: "landlord",
     bankAccountNumber: input
   });
@@ -672,7 +681,7 @@ const handleLandlordWithdrawBank = async (
 
   if (!earningsResponse.ok) {
     await setUssdSession(sessionId, {
-      step: "LANDLORD_MENU",
+      step: SCREEN_IDS.LANDLORD_MENU,
       role: "landlord"
     });
     return end("Could not load withdrawable balance.");
@@ -681,7 +690,7 @@ const handleLandlordWithdrawBank = async (
   const { total } = extractEarnings(earningsResponse.data);
 
   await setUssdSession(sessionId, {
-    step: "LANDLORD_WITHDRAW_CONFIRM",
+    step: SCREEN_IDS.WITHDRAW_CONFIRM,
     role: "landlord",
     amountNGN: total,
     bankAccountNumber,
@@ -710,7 +719,7 @@ const handleLandlordWithdrawConfirm = async (
 
   if (input === "2") {
     await setUssdSession(sessionId, {
-      step: "LANDLORD_MENU",
+      step: SCREEN_IDS.LANDLORD_MENU,
       role: "landlord"
     });
     return end("Withdrawal cancelled.");
@@ -718,7 +727,7 @@ const handleLandlordWithdrawConfirm = async (
 
   if (input !== "1") {
     await setUssdSession(sessionId, {
-      step: "LANDLORD_MENU",
+      step: SCREEN_IDS.LANDLORD_MENU,
       role: "landlord"
     });
     return end("Invalid withdrawal option.");
@@ -732,7 +741,7 @@ const handleLandlordWithdrawConfirm = async (
   );
 
   await setUssdSession(sessionId, {
-    step: "LANDLORD_MENU",
+    step: SCREEN_IDS.LANDLORD_MENU,
     role: "landlord"
   });
 
@@ -756,7 +765,7 @@ const handleLandlordRemoveTenantCode = async (
   }
 
   await setUssdSession(sessionId, {
-    step: "LANDLORD_REMOVE_TENANT_PHONE",
+    step: SCREEN_IDS.REMOVE_TENANT_PHONE,
     role: "landlord",
     propertyCode: input.toUpperCase()
   });
@@ -779,7 +788,7 @@ const handleLandlordRemoveTenantPhone = async (
   }
 
   await setUssdSession(sessionId, {
-    step: "LANDLORD_REMOVE_TENANT_CONFIRM",
+    step: SCREEN_IDS.REMOVE_TENANT_CONFIRM,
     role: "landlord",
     propertyCode,
     tenantPhone: input
@@ -811,7 +820,7 @@ const handleLandlordRemoveTenantConfirm = async (
       : undefined;
 
     await setUssdSession(sessionId, {
-      step: "LANDLORD_REMOVE_TENANT_CONFIRM",
+      step: SCREEN_IDS.REMOVE_TENANT_CONFIRM,
       role: "landlord",
       propertyCode,
       tenantPhone,
@@ -823,7 +832,7 @@ const handleLandlordRemoveTenantConfirm = async (
 
   if (input === "2") {
     await setUssdSession(sessionId, {
-      step: "LANDLORD_MENU",
+      step: SCREEN_IDS.LANDLORD_MENU,
       role: "landlord"
     });
     return end("Tenant removal cancelled.");
@@ -831,7 +840,7 @@ const handleLandlordRemoveTenantConfirm = async (
 
   if (input !== "1") {
     await setUssdSession(sessionId, {
-      step: "LANDLORD_MENU",
+      step: SCREEN_IDS.LANDLORD_MENU,
       role: "landlord"
     });
     return end("Invalid remove option.");
@@ -840,7 +849,7 @@ const handleLandlordRemoveTenantConfirm = async (
   const response = await removeTenant(propertyCode, tenantPhone, phoneNumber);
 
   await setUssdSession(sessionId, {
-    step: "LANDLORD_MENU",
+    step: SCREEN_IDS.LANDLORD_MENU,
     role: "landlord"
   });
 
@@ -879,19 +888,19 @@ export const routeUssdMenu = async ({
   const input = sanitizeInput(text);
   const session = (await getUssdSession(sessionId)) || getInitialState();
 
-  if (session.step === "HOME") {
+  if (session.step === SCREEN_IDS.WELCOME_ROLE_SELECT) {
     return handleHomeScreen(sessionId, phoneNumber, input);
   }
 
-  if (session.step === "BUY_AMOUNT") {
+  if (session.step === SCREEN_IDS.BUY_AMOUNT) {
     return handleBuyAmount(sessionId, input);
   }
 
-  if (session.step === "BUY_CONFIRM") {
+  if (session.step === SCREEN_IDS.BUY_CONFIRM) {
     return handleBuyConfirm(sessionId, input, session.amountNGN, session.kwh);
   }
 
-  if (session.step === "BUY_PAYMENT_METHOD") {
+  if (session.step === SCREEN_IDS.PAYMENT_METHOD_SELECT) {
     return handleBuyPaymentMethod(
       sessionId,
       phoneNumber,
@@ -901,43 +910,43 @@ export const routeUssdMenu = async ({
     );
   }
 
-  if (session.step === "LANDLORD_NAME") {
+  if (session.step === SCREEN_IDS.LANDLORD_REG_NAME) {
     return handleLandlordName(sessionId, input);
   }
 
-  if (session.step === "LANDLORD_PHONE") {
+  if (session.step === SCREEN_IDS.LANDLORD_REG_PHONE) {
     return handleLandlordPhone(sessionId, input, session.name);
   }
 
-  if (session.step === "LANDLORD_OTP") {
+  if (session.step === SCREEN_IDS.LANDLORD_REG_OTP) {
     return handleLandlordOtp(sessionId, input, session.phone);
   }
 
-  if (session.step === "LANDLORD_MENU") {
+  if (session.step === SCREEN_IDS.LANDLORD_MENU) {
     return handleLandlordMenu(sessionId, phoneNumber, input);
   }
 
-  if (session.step === "LANDLORD_PROPERTIES") {
+  if (session.step === SCREEN_IDS.MY_PROPERTIES_LIST) {
     return handleLandlordProperties(sessionId, phoneNumber);
   }
 
-  if (session.step === "LANDLORD_VIEW_TENANTS_CODE") {
+  if (session.step === SCREEN_IDS.TENANTS_LIST) {
     return handleLandlordViewTenantsCode(sessionId, phoneNumber, input);
   }
 
-  if (session.step === "LANDLORD_VIEW_TENANTS_RESULT") {
+  if (session.step === SCREEN_IDS.PROPERTY_DETAIL) {
     return handleLandlordViewTenantsResult(sessionId, phoneNumber, session.propertyCode);
   }
 
-  if (session.step === "LANDLORD_EARNINGS") {
+  if (session.step === SCREEN_IDS.EARNINGS_OVERVIEW) {
     return handleLandlordEarnings(sessionId, phoneNumber);
   }
 
-  if (session.step === "LANDLORD_WITHDRAW_ACCOUNT") {
+  if (session.step === SCREEN_IDS.WITHDRAW_BANK_INPUT) {
     return handleLandlordWithdrawAccount(sessionId, input);
   }
 
-  if (session.step === "LANDLORD_WITHDRAW_BANK") {
+  if (session.step === SCREEN_IDS.WITHDRAW_BANK_NAME) {
     return handleLandlordWithdrawBank(
       sessionId,
       phoneNumber,
@@ -946,7 +955,7 @@ export const routeUssdMenu = async ({
     );
   }
 
-  if (session.step === "LANDLORD_WITHDRAW_CONFIRM") {
+  if (session.step === SCREEN_IDS.WITHDRAW_CONFIRM) {
     return handleLandlordWithdrawConfirm(
       sessionId,
       phoneNumber,
@@ -957,15 +966,15 @@ export const routeUssdMenu = async ({
     );
   }
 
-  if (session.step === "LANDLORD_REMOVE_TENANT_CODE") {
+  if (session.step === SCREEN_IDS.REMOVE_TENANT_PROPERTY) {
     return handleLandlordRemoveTenantCode(sessionId, input);
   }
 
-  if (session.step === "LANDLORD_REMOVE_TENANT_PHONE") {
+  if (session.step === SCREEN_IDS.REMOVE_TENANT_PHONE) {
     return handleLandlordRemoveTenantPhone(sessionId, phoneNumber, input, session.propertyCode);
   }
 
-  if (session.step === "LANDLORD_REMOVE_TENANT_CONFIRM") {
+  if (session.step === SCREEN_IDS.REMOVE_TENANT_CONFIRM) {
     return handleLandlordRemoveTenantConfirm(
       sessionId,
       phoneNumber,
@@ -976,7 +985,7 @@ export const routeUssdMenu = async ({
     );
   }
 
-  if (session.step === "TENANT_MY_PROPERTY") {
+  if (session.step === SCREEN_IDS.MY_PROPERTY_VIEW) {
     return handleTenantMyProperty(sessionId, phoneNumber);
   }
 
