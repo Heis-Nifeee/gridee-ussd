@@ -33,7 +33,7 @@ export const getUssdSession = async (sessionId: string): Promise<UssdSession | n
 };
 
 export const setUssdSession = async (sessionId: string, session: UssdSession): Promise<void> => {
-  await redis.setEx(getSessionKey(sessionId), SESSION_TTL_SECONDS, JSON.stringify(session));
+  await redis.setex(getSessionKey(sessionId), SESSION_TTL_SECONDS, JSON.stringify(session));
 };
 
 export const clearUssdSession = async (sessionId: string): Promise<void> => {
