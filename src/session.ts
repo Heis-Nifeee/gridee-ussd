@@ -10,14 +10,32 @@ export type UssdStep =
   | "BUY_PAYMENT_METHOD"
   | "LANDLORD_NAME"
   | "LANDLORD_PHONE"
-  | "LANDLORD_OTP";
+  | "LANDLORD_OTP"
+  | "LANDLORD_MENU"
+  | "LANDLORD_PROPERTIES"
+  | "LANDLORD_VIEW_TENANTS_CODE"
+  | "LANDLORD_VIEW_TENANTS_RESULT"
+  | "LANDLORD_EARNINGS"
+  | "LANDLORD_WITHDRAW_ACCOUNT"
+  | "LANDLORD_WITHDRAW_BANK"
+  | "LANDLORD_WITHDRAW_CONFIRM"
+  | "LANDLORD_REMOVE_TENANT_CODE"
+  | "LANDLORD_REMOVE_TENANT_PHONE"
+  | "LANDLORD_REMOVE_TENANT_CONFIRM"
+  | "TENANT_MY_PROPERTY";
 
 export type UssdSession = {
   step: UssdStep;
+  role?: "landlord" | "tenant";
   amountNGN?: number;
   kwh?: number;
   name?: string;
   phone?: string;
+  propertyCode?: string;
+  bankAccountNumber?: string;
+  bankName?: string;
+  tenantPhone?: string;
+  tenantName?: string;
 };
 
 const getSessionKey = (sessionId: string): string => `${SESSION_PREFIX}${sessionId}`;
