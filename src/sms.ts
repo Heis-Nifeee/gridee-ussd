@@ -20,7 +20,7 @@ export const sendSms = async (phone: string, message: string): Promise<void> => 
     message
   });
 
-  const from = process.env.AT_SMS_SENDER_ID;
+  const from = process.env.AT_SENDER_ID || process.env.AT_SMS_SENDER_ID;
 
   if (from) {
     body.set("from", from);

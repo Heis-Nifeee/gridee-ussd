@@ -14,12 +14,20 @@ Set these values in your local `.env` file:
 
 ```env
 PORT=3001
+DB_HOST=localhost
+DB_PORT=5433
+DB_USER=gridee_user
+DB_PASSWORD=gridee_pass
+DB_NAME=gridee
+REDIS_HOST=localhost
+REDIS_PORT=6379
 REDIS_URL=redis://127.0.0.1:6379
 BACKEND_API_BASE_URL=http://127.0.0.1:3000
 KWH_PER_NAIRA=0.00225
 AT_USERNAME=sandbox
 AT_API_KEY=
 AT_SMS_SENDER_ID=
+AT_SENDER_ID=
 AT_SMS_URL=https://api.sandbox.africastalking.com/version1/messaging
 ```
 
